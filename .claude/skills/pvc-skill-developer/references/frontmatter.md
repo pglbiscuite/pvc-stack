@@ -38,6 +38,8 @@ Put the opening `---` on the first line of SKILL.md; anywhere else, Claude Code 
 
 ## YAML that breaks a description
 
+In YAML a plain value ends where " #" starts a comment, and a strict reader refuses a plain value that holds ": ".
+
 | Written as | YAML reads | Fix |
 | - | - | - |
 | `description: Finds dead links, and #anchors too. Use when ...` | `Finds dead links, and`: the rest is a comment | Quote the whole value. |
@@ -85,7 +87,7 @@ Limits of a grant:
 - A `Bash` rule covers the Bash tool only. On Windows, Claude often runs commands through the PowerShell tool, and without Git Bash there is no Bash tool at all; there the command asks as usual. Claude Code does not replace `${CLAUDE_SKILL_DIR}` in a PowerShell rule.
 - A deny or ask rule that matches the command still wins.
 - An organization can make Claude Code ignore `allowed-tools` in project and personal skills; `/status` lists the skills affected.
-- In a folder that looks like a bare git repository, a Bash command that holds `git` loses the grant.
+- A folder looks like a bare git repository when it holds a `HEAD` file directly beside `refs` or `commondir`. When the closest repository at or above the working directory looks bare, a Bash command that holds `git`, or that Claude Code cannot parse, loses the grant.
 
 ## Injected commands
 

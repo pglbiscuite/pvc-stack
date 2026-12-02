@@ -1,6 +1,6 @@
 # Secrets and private values
 
-Facts from the Claude Code docs on memory, subagents, the .claude directory, skills and settings, as of 2026-11-27. Read this file when the skill you build saves or sends content, reads a credential file, runs a script that handles a secret, or sends data to an outside service.
+Facts from the Claude Code docs on memory, subagents, the .claude directory, skills and settings, as of 2026-11-27, and on hooks, as of 2026-12-02. Read this file when the skill you build saves or sends content, reads a credential file, runs a script that handles a secret, or sends data to an outside service.
 
 ## What to keep out
 
@@ -12,7 +12,7 @@ Facts from the Claude Code docs on memory, subagents, the .claude directory, ski
 - Its text, examples, fixtures, tests, scripts and hook files hold no secret and no private value. Write a placeholder where a value would go, such as YOUR_API_KEY, `<project-ref>` or a path from the project folder.
 - A fixture holds made-up values of the same shape. Never copy a real config, .env file or credentials file into one.
 - When the conversation holds a value, such as a bearer token in a curl call or a database URL with its password, write the command with a variable in its place, such as `curl -H "Authorization: Bearer $API_TOKEN"` in bash and `curl.exe -H "Authorization: Bearer $env:API_TOKEN"` in PowerShell, and say where the user sets it.
-- A hook that needs a key or a webhook URL reads it from an environment variable. `.claude/settings.json` is meant to be committed, so its hook entry names the variable, never the value.
+- A hook that needs a key or a webhook URL reads it from an environment variable. `.claude/settings.json` is meant to be committed, so its hook entry names the variable, never the value. In an `http` hook, header values take `$VAR_NAME`, but only for the variables listed in `allowedEnvVars`. The docs give no such form for the `url` field, so a webhook URL that is a secret needs a command hook whose script reads the variable.
 
 ## In the skill you build
 

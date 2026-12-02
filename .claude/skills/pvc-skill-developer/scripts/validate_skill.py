@@ -2,7 +2,7 @@
 """Check a Claude Code skill folder for faults that stop it loading, triggering or running.
 
 It also warns when the skill saves or sends content and no line of SKILL.md or references/
-keeps secrets out of it.
+keeps secrets out of it, and when the skill has a name that Claude Code uses.
 
 Usage:
   python3 validate_skill.py FOLDER [FOLDER ...] [--json]
@@ -30,7 +30,7 @@ import sys
 import tempfile
 import warnings
 
-VERSION = "0.1.2"
+VERSION = "0.1.3"
 
 # Every field the Claude Code skills page documents (2026-11-25).
 KNOWN_FIELDS = (
@@ -40,6 +40,41 @@ KNOWN_FIELDS = (
     "metadata", "license", "compatibility",
 )
 RESERVED_WORDS = ("anthropic", "claude")
+# The names that Claude Code uses, as of 2026-12-02, from two pages of the Claude Code docs: the command
+# table of the commands page (https://code.claude.com/docs/en/commands) and the skills page
+# (https://code.claude.com/docs/en/skills), parts "Resolve skills that share a name" and "Run your checks
+# before each commit". Update the names and the date together.
+#   bundled     the rows of the command table marked Skill, without the names of the last two groups
+#   built-in    the other rows of the command table
+#   commit      the names that the commit instructions of Claude Code look for; both are bundled skills too
+#   not-loaded  the names that do not load where the `/ship` command is available
+# Left out, since the two pages do not say what a skill of yours with such a name does: aliases, removed
+# commands, the bundled workflow and the skill of a built-in plugin.
+# The last group is written as code spans, which the code strips, since a prose linter reads this file.
+CLAUDE_CODE_NAMES = {
+    "bundled": (
+        "artifact-capabilities", "artifact-diagramming", "batch", "claude-api", "claude-approvals",
+        "claude-in-chrome", "code-review", "dataviz", "debug", "design", "design-sync", "doctor",
+        "fewer-permission-prompts", "loop", "motion", "run", "run-skill-generator", "slides",
+        "update-config", "whiteboard", "workflow-authoring",
+    ),
+    "built-in": (
+        "add-dir", "advisor", "agents", "artifacts", "auto-mode-setup", "autocompact", "autofix-pr",
+        "background", "branch", "btw", "bug", "cd", "chrome", "clear", "color", "compact", "config",
+        "context", "copy", "design-login", "desktop", "diff", "effort", "exit", "export", "fast",
+        "feedback", "focus", "fork", "goal", "heapdump", "help", "hooks", "ide", "import", "init",
+        "insights", "install-github-app", "install-slack-app", "keybindings", "list-agents", "login",
+        "logout", "mcp", "memory", "mobile", "model", "output-style", "passes", "permissions", "plan",
+        "plugin", "powerup", "privacy-settings", "radio", "rate-limit-options", "recap", "release-notes",
+        "reload-plugins", "reload-skills", "remote-control", "remote-env", "rename", "restart", "resume",
+        "rewind", "sandbox", "schedule", "scroll-speed", "security-review", "setup-bedrock", "setup-vertex",
+        "skill-doctor", "skills", "status", "statusline", "stickers", "stop", "subtask", "tasks",
+        "team-onboarding", "teleport", "terminal-setup", "theme", "tui", "upgrade", "usage",
+        "usage-credits", "voice", "web-setup", "workflows",
+    ),
+    "commit": ("verify", "simplify"),
+    "not-loaded": tuple("`ship` `ship-local` `steward`".replace("`", "").split()),
+}
 AUTHORING_HEADINGS = (
     "when to use", "when to use this skill", "when to use it",
     "when not to use", "when not to use this skill", "when not to use it",
@@ -888,7 +923,7 @@ def check_tools(rep, value, line, body_text, base):
     if not isinstance(value, (str, list)):
         rep.warning("tools-format", "allowed-tools should be text or a list", line)
         return
-    shell, edit, read, programs, colon, rooted = [], [], [], [], [], []
+    shell, edit, read, programs, rooted = [], [], [], [], []
     for entry in _tool_entries(value):
         m = re.match(r"^([A-Za-z_][\w-]*)(?:\((.*)\))?$", entry)
         if not m:
@@ -907,8 +942,8 @@ def check_tools(rep, value, line, body_text, base):
         program = _broad_program(spec)
         if program:
             programs.append(entry)
-        if re.search(r":\*\s*$", spec):
-            colon.append(entry)
+        # A rule that ends with ':*' gets no finding of its own: the permissions page of the docs says that
+        # Bash(ls:*) matches the same commands as Bash(ls *) (read on 2026-12-02).
         if re.search(r"\.claude[\\/]+skills[\\/]+" + re.escape(base) + r"[\\/]", spec):
             rooted.append(entry)
         if "${CLAUDE_" in spec and tool != "Bash":
@@ -924,10 +959,6 @@ def check_tools(rep, value, line, body_text, base):
     def names(tools):
         return tools[0] if len(tools) == 1 else ", ".join(tools[:-1]) + " and " + tools[-1]
 
-    if colon:
-        rep.warning("tools-form", "%s use%s the ':*' form. The Claude Code skills page writes rules as "
-                    "Bash(command *), so write %s that way." % (names(colon), "s" if len(colon) == 1 else "",
-                                                               "it" if len(colon) == 1 else "them"), line)
     if rooted:
         rep.warning("skill-path", "%s name%s the skill's own files by a path from the project root, which breaks "
                     "when the skill is installed elsewhere. Write the path from ${CLAUDE_SKILL_DIR}."
@@ -1153,11 +1184,17 @@ def check_fields(rep, data, block, fname, base, folder, body_text):
         rep.warning("name-missing", "no name field: Claude Code uses the folder name, and the open "
                     "standard requires the field", None, fname)
         check_name(rep, base, None, fname, "the folder name")
+        if not in_plugin:
+            check_name_in_use(rep, base, None, fname, "the folder name")
     elif not isinstance(name, str):
         rep.error("name-invalid", "name is not text", at("name"), fname)
     else:
         rep.info["name_shown"] = name
         check_name(rep, name, at("name"), fname, "name", in_plugin)
+        if not in_plugin:
+            check_name_in_use(rep, name, at("name"), fname, "name")
+            if name != base:
+                check_name_in_use(rep, base, None, fname, "the folder name")
         if name != base and not in_plugin:
             rep.warning("name-folder-mismatch", "name is '%s' but the folder is '%s'. Claude Code loads it: the "
                         "name sets the command and the folder name also runs the skill. The open standard "
@@ -1262,6 +1299,42 @@ def check_name(rep, name, line, fname, what, in_plugin=False):
                         "the skill must go there." % (what, name, word), line, fname)
 
 
+NAME_IN_USE_TAIL = (" The validator's list of names is from the commands page and the skills page of the Claude "
+                    "Code docs as of 2026-12-02.")
+
+
+def check_name_in_use(rep, name, line, fname, what):
+    """Warn when the command name is one that Claude Code uses. The whole name is compared, never a
+    part of it, so my-run and verify-invoices get no warning."""
+    group = next((g for g in ("not-loaded", "commit", "bundled", "built-in") if name in CLAUDE_CODE_NAMES[g]),
+                 None)
+    if group is None:
+        return
+    if group == "not-loaded":
+        effect = ("Where `/ship` is available, Claude Code does not load a skill or command of yours named `ship`, "
+                  "`ship-local` or `steward`, and the bundled `/ship` or `/steward` runs instead. Choose another "
+                  "name.")
+    elif group == "commit":
+        effect = ("In Claude Code 2.1.286 or later, the built-in commit instructions tell Claude to run a skill "
+                  "named `verify` or `simplify` right before each commit, except for changes to docs or tests. "
+                  "Three things must be true when the session starts: the skill loads from the enterprise, "
+                  "personal or project location, Claude can invoke it, and the `includeGitInstructions` setting "
+                  "is not turned off. From those locations the skill also replaces the bundled `/%s`, unless "
+                  "Claude Code reserves the name. Choose another name unless the user wants these effects." % name)
+    elif group == "bundled":
+        effect = ("It is the name of a bundled skill. From the enterprise, personal or project location, a skill "
+                  "of yours with that name replaces the bundled `/%s`, unless Claude Code reserves the name, and "
+                  "an alias of the bundled skill still runs the bundled skill. Choose another name unless the "
+                  "user wants the effect." % name)
+    else:
+        effect = ("It is the name of a built-in command. In a local terminal session, a skill of yours with that "
+                  "name in the enterprise, personal or project location replaces the built-in `/%s`, but not its "
+                  "aliases, which still run the built-in command. Choose another name unless the user wants the "
+                  "effect." % name)
+    rep.warning("name-in-use", "%s '%s' is a name that Claude Code uses. %s%s"
+                % (what, name, effect, NAME_IN_USE_TAIL), line, fname)
+
+
 def check_body(rep, body, offset, fname, folder, text, base):
     words = sum(len(l.split()) for l in body)
     rep.info["body_lines"] = len(body)
@@ -1276,10 +1349,12 @@ def check_body(rep, body, offset, fname, folder, text, base):
     use = re.search(r"\$\{?CLAUDE_PLUGIN_(ROOT|DATA)\}?[\"']?[/\\]", text)
     if use and not _in_plugin(folder):
         n = text[:use.start()].count("\n") + 1
-        rep.error("plugin-root", "a path starts with ${CLAUDE_PLUGIN_ROOT} or ${CLAUDE_PLUGIN_DATA}, which "
-                  "Claude Code replaces only in plugin skills, and no .claude-plugin/plugin.json was found above "
-                  "this folder. Use ${CLAUDE_SKILL_DIR} for files in the skill folder. If the skill sits in a "
-                  "plugin without a manifest, ignore this.", n, fname)
+        rep.warning("plugin-root", "a path starts with ${CLAUDE_PLUGIN_ROOT} or ${CLAUDE_PLUGIN_DATA}, which "
+                    "Claude Code replaces only in plugin skills, and no .claude-plugin/plugin.json was found above "
+                    "this folder. In a project skill, or any other skill outside a plugin, the variable is not "
+                    "filled in and the path fails: use ${CLAUDE_SKILL_DIR} for files in the skill folder. In a "
+                    "plugin with no manifest, the variable is filled in and the path works, since the manifest is "
+                    "optional.", n, fname)
     m = re.search(r"\$CLAUDE_SKILL_DIR\b", text)
     if m:
         n = text[:m.start()].count("\n") + 1
@@ -1975,6 +2050,8 @@ GOOD = '---\nname: %s\ndescription: "Counts words in Markdown files. Use when as
 
 def _case_files():
     long_body = "\n".join("Line %d of the steps." % i for i in range(520))
+    # two names written as code spans, like the last group of CLAUDE_CODE_NAMES
+    taken, near = "`ship` `shipping-labels`".replace("`", "").split()
     cases = [
         ("clean", "tally", {"SKILL.md": GOOD % "tally"}, []),
         ("hash cut", "linkcheck", {"SKILL.md": "---\nname: linkcheck\ndescription: Finds missing files, and #anchor links "
@@ -2043,7 +2120,7 @@ def _case_files():
                                     'allowed-tools: Bash(python3 *) Bash(sh -c *) Bash(git log *) Read(./**)\n---\n'},
          [("warning", "tools-broad"), ("warning", "tools-unscoped")]),
         ("colon form", "tally", {"SKILL.md": '---\nname: tally\ndescription: "Counts. Use when asked."\n'
-                                 'allowed-tools: Bash(git log:*)\n---\n'}, [("warning", "tools-form")]),
+                                 'allowed-tools: Bash(git log:*)\n---\n'}, []),
         ("missing script", "tally", {"SKILL.md": GOOD % "tally" + 'Run `python3 "${CLAUDE_SKILL_DIR}/scripts/count.py" docs`.\n'},
          [("error", "missing-file")]),
         ("path from the project root", "tally", {"SKILL.md": GOOD % "tally" + "Run python3 .claude/skills/tally/t.py\n",
@@ -2055,7 +2132,7 @@ def _case_files():
          [("warning", "tools-broad")]),
         ("plugin root", "tally", {"SKILL.md": '---\nname: tally\ndescription: "Counts. Use when asked."\n---\n'
                                   'Run python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tally.py\n'},
-         [("error", "plugin-root")]),
+         [("warning", "plugin-root")]),
         ("plugin root named in prose", "tally", {"SKILL.md": GOOD % "tally" + "Claude Code replaces "
                                                  "${CLAUDE_PLUGIN_ROOT} only in plugin skills.\n"}, []),
         ("plugin root in a plugin", "kit/skills/tally", {"SKILL.md": '---\nname: tally\ndescription: "Counts. Use when asked."\n'
@@ -2159,6 +2236,21 @@ def _case_files():
                                             "to the user.\n"}, []),
         ("secrets rule worded as must not contain", "notes", {"SKILL.md": GOOD % "notes" + "Write the summary to "
                                                               "notes.md.\nThe notes must not contain any API key.\n"}, []),
+        # a name that Claude Code uses gets one warning; a longer name that holds one gets none
+        ("name of a bundled skill", "doctor", {"SKILL.md": GOOD % "doctor"}, [("warning", "name-in-use")]),
+        ("name of a built-in command", "usage", {"SKILL.md": GOOD % "usage"}, [("warning", "name-in-use")]),
+        ("name that the commit instructions look for", "simplify", {"SKILL.md": GOOD % "simplify"},
+         [("warning", "name-in-use")]),
+        ("name that does not load", taken, {"SKILL.md": GOOD % taken}, [("warning", "name-in-use")]),
+        ("longer name that holds a bundled skill", "my-run", {"SKILL.md": GOOD % "my-run"}, []),
+        ("longer name that holds a commit name", "verify-invoices", {"SKILL.md": GOOD % "verify-invoices"}, []),
+        ("longer name that holds a name that does not load", near, {"SKILL.md": GOOD % near}, []),
+        ("folder name that Claude Code uses", "verify", {"SKILL.md": '---\ndescription: "Counts. Use when asked."\n---\n'},
+         [("warning", "name-missing"), ("warning", "name-in-use")]),
+        ("folder name that Claude Code uses, with another name", "verify", {"SKILL.md": GOOD % "tally"},
+         [("warning", "name-folder-mismatch"), ("warning", "name-in-use")]),
+        ("name that Claude Code uses, in a plugin", "kit3/skills/run", {"SKILL.md": GOOD % "run",
+                                                                       "../../.claude-plugin/plugin.json": '{"name": "kit3"}\n'}, []),
     ]
     return cases
 
@@ -2209,6 +2301,18 @@ def selftest():
                     failures.append("python fixtures [%s]: skipped %r" % (loader_name, rep.info.get("python_skipped")))
                 if label == "backslash escape" and "backslash" not in rep.findings[0]["message"]:
                     failures.append("backslash escape [%s]: no hint" % loader_name)
+                if label == "plugin root" and not all(part in rep.findings[0]["message"]
+                                                      for part in ("In a project skill", "plugin with no manifest")):
+                    failures.append("plugin root [%s]: the warning does not name both cases" % loader_name)
+                named = [f["message"] for f in rep.findings if f["code"] == "name-in-use"]
+                parts = {"name of a bundled skill": "replaces the bundled `/doctor`",
+                         "name of a built-in command": "In a local terminal session",
+                         "name that the commit instructions look for": "right before each commit",
+                         "name that does not load": "does not load a skill",
+                         "folder name that Claude Code uses": "the folder name 'verify'",
+                         "folder name that Claude Code uses, with another name": "the folder name 'verify'"}
+                if label in parts and not (len(named) == 1 and parts[label] in named[0] and "2026-12-02" in named[0]):
+                    failures.append("%s [%s]: the warning lacks the text of its group" % (label, loader_name))
                 hits = [(f["file"], f["line"], f["message"]) for f in rep.findings if f["code"] == "secrets-rule"]
                 places = {"saves with no secrets rule": ("SKILL.md", 7), "save in a reference file":
                           ("references/steps.md", 3), "a sample output is no rule": ("SKILL.md", 7)}
@@ -2229,6 +2333,16 @@ def selftest():
             checks += 1
             if not _secret_rule(secret_sentence(group, place)):
                 failures.append("secrets-rule: the sentence offered for %s is no rule to the check" % group)
+        # the names Claude Code uses: each name once, in the form a skill name can have, with one warning
+        checks += 1
+        listed = [n for group in CLAUDE_CODE_NAMES.values() for n in group]
+        if len(listed) != len(set(listed)) or not all(NAME_RE.match(n) for n in listed):
+            failures.append("name-in-use: a listed name is there twice or is no valid skill name")
+        for one in listed:
+            probe = Report("")
+            check_name_in_use(probe, one, None, "SKILL.md", "name")
+            if [f["code"] for f in probe.findings] != ["name-in-use"]:
+                failures.append("name-in-use: the listed name %s gets no warning" % one)
         # whole runs: exit codes and the folder-of-skills mode
         multi = os.path.join(root, "skills")
         _write_case(multi, "tally", {"SKILL.md": GOOD % "tally"})

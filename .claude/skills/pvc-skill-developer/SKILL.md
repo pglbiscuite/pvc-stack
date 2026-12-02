@@ -1,9 +1,9 @@
 ---
 name: pvc-skill-developer
-description: "Builds and repairs Claude Code skills, the SKILL.md folders that teach Claude a task, so they load at the right moments and work on the first run. Use when asked to create, write, build, scaffold or make a skill, to turn a workflow or this conversation into a skill, to add a custom slash command, or to improve or fix a skill, such as one that never triggers or loads on everything ('my invoice skill never gets used'). Also use when the user keeps giving Claude the same steps by hand and wants them saved for reuse. Checks first whether a hook, CLAUDE.md, a subagent or an MCP server fits the job better, and pairs a skill with a hook when something must happen every time. Not for running a skill that already works, or for editing settings or hooks when no skill is involved."
+description: "Builds and repairs Claude Code skills, the SKILL.md folders that teach Claude a task, so they load at the right moments and work on the first run. Use when asked to create, write, build, scaffold or make a skill, to turn a workflow or this conversation into a skill, to add a custom slash command, or to improve or fix a skill, such as one that never triggers or loads on everything ('my invoice skill never gets used'). Also use when the user keeps giving Claude the same steps by hand and wants them saved for reuse. Checks first whether a hook, CLAUDE.md, a subagent or an MCP server fits the job better, and pairs a skill with a hook when something must happen every time. Not for running a skill that already works, for editing settings or hooks when no skill is involved, or for a mod, a plugin whose hooks module draws panes or adds commands to Claude Code's own interface."
 license: MIT
 metadata:
-  version: "0.1.2"
+  version: "0.1.3"
 ---
 
 # Skill developer
@@ -22,6 +22,7 @@ Choose by what must happen:
 - Isolated work that should return only a summary is a subagent in `.claude/agents/`.
 - Outside tools or data come from an MCP server.
 - A custom slash command is a skill.
+- A pane, or a command that changes Claude Code's own interface, is a mod: a plugin with a hooks module written in JavaScript. Hand such a request to the built-in plugin-authoring skill when the session lists it.
 - Steps, knowledge or a workflow that Claude needs on some tasks: a skill.
 
 When you choose something other than a skill, or add a hook, say why in one line. For a hook, use a settings or hooks skill when the session lists one. Read [references/right-feature.md](references/right-feature.md) when the choice is unclear or the build includes a hook; it links the hooks docs.
@@ -29,7 +30,7 @@ When you choose something other than a skill, or add a hook, say why in one line
 ## 2. Read the project
 
 - Read CLAUDE.md and the skills in `.claude/skills/`. Name the new skill in their pattern and keep a prefix they share. Leave this skill out when you read the pattern; with no other skill there, use a plain name for the job.
-- Check the name against the names Claude Code uses. A skill can replace a bundled skill or built-in command with the same name. Claude is told to run a `verify` or `simplify` skill before each commit. Where `/ship` is available, `ship`, `ship-local` and `steward` do not load. [references/troubleshooting.md](references/troubleshooting.md) gives each condition.
+- Check the name against the names Claude Code uses. The validator of step 8 warns on most of them, and [references/troubleshooting.md](references/troubleshooting.md) gives each condition.
 - Write in the project's language and follow its style rules. With none, write plain short sentences and give instructions in the imperative.
 - Build for this project's tools and files. Support other stacks only when asked.
 - Note the state of `.claude/`: whether `.claude/skills/` exists, and whether a skill of the same name is there. The install command depends on it. A skill of that name in the user's personal skills folder wins over a project skill, so choose another name then.
@@ -53,7 +54,7 @@ Claude picks a skill by its name and description, plus `when_to_use` where it is
 - Start with the main use. Then say when to use it, with phrasings a user would type, including one that names the need without the key word.
 - When a neighbour job exists, add the boundary: what the skill is not for.
 - Keep it to the job. A line such as "use whenever you edit files" loads the skill into almost every task.
-- Write one double-quoted YAML string, with single quotes inside for example phrasings, and a backslash written as `\\`. In YAML a plain value ends where " #" starts a comment, and a strict reader refuses a plain value that holds ": ".
+- Write one double-quoted YAML string, with single quotes inside for example phrasings, and a backslash written as `\\`.
 - Stay within 1,024 characters, the limit of the open standard. Write no angle brackets: write [file] instead of <file>.
 
 ```yaml
@@ -90,7 +91,7 @@ Parsing, checking and converting belong in a script that Claude runs and does no
 
 - Build the script's path from the variable CLAUDE_SKILL_DIR, written with a dollar sign and braces around the name. It points to the skill folder for project, personal and plugin skills; Claude Code replaces the variable CLAUDE_PLUGIN_ROOT only in plugin skills. Quote the whole path, since it may hold a space. [references/frontmatter.md](references/frontmatter.md) shows the launch line written out.
 - Give the launch line a fallback for systems without `python3`, such as "if python3 is not found, run the same line with python".
-- Give exit codes that tell the outcomes apart: 0 clean, 1 findings, 2 nothing checked or a wrong call. A run that checks nothing must never read as clean. A hook script follows the hook's codes instead: exit 2 blocks the action, or sends stderr to Claude or only to the user, depending on the event.
+- Give exit codes that tell the outcomes apart: 0 clean, 1 findings, 2 nothing checked or a wrong call. A run that checks nothing must never read as clean. A hook script follows the hook's codes instead: [references/right-feature.md](references/right-feature.md) lists them.
 - Let Claude pass the user's arguments to the script. Do not paste `\$ARGUMENTS` into a shell line: it holds whatever the user typed.
 - Have a script read a secret from an environment variable the user sets, never from its command line, and never print or log the value: it prints the variable's name and whether it is set.
 - Put tests next to the script, for example in `tests/`, and keep their fixtures out of the script's default scan.
@@ -112,15 +113,7 @@ Size the testing to the job, and reuse each test run: its output can serve as th
 ## 9. Install and hand over
 
 - Install into `.claude/skills/<name>/` unless the user named another place.
-- When a write into `.claude/` is refused, do not reach it another way, such as a shell move. Stage the finished folder in the project under its final name, for example `staged/<name>/`, and give the install command for this project's state, in bash and in PowerShell:
-
-  ```
-  mkdir -p .claude/skills && mv staged/<name> .claude/skills/ && rmdir staged
-  New-Item -ItemType Directory -Force .claude\skills | Out-Null; Move-Item staged\<name> .claude\skills\; if ($?) { Remove-Item staged }
-  ```
-
-- For a hook, stage its settings entry and its script as well. When `.claude/settings.json` exists, tell the user to merge the entry into that file and never to copy a file over it.
-- When the new folder replaces an old one, move the old one aside, move the new one in, and delete the old one last. Stop at a failed step: chain with `&&` in bash and with `if ($?) { ... }` in PowerShell.
+- When a write into `.claude/` is refused, do not reach it another way, such as a shell move. Read [references/install.md](references/install.md) and stage the folder as it says. Read that file too when the build adds a hook or replaces a skill folder.
 - Claude Code picks up a new or edited skill in the running session. If it does not show, `/reload-skills` loads it. Ask for no restart, in the skill or in the closing message.
 - Stop or finish every background agent before the closing message.
 - Keep the closing message short: what the skill does, how to trigger it, the decisions you made, and what you did not test.
@@ -129,14 +122,14 @@ Size the testing to the job, and reuse each test run: its output can serve as th
 
 Run the validator on the skill first. Then check all seven points in this order, and fix every cause you can prove. Faults often stack: a skill whose frontmatter parses can still miss its requests when the description is vague.
 
-1. Frontmatter: `---` on line 1, and YAML that parses. A broken frontmatter loses its fields: `/name` still runs the skill, but Claude cannot match its description. Where the session allows it, `claude plugin validate .claude/skills` shows whether Claude Code itself reads the frontmatter.
+1. Frontmatter: `---` on line 1, and YAML that parses. A broken frontmatter loses its fields: `/name` still runs the skill, but Claude cannot match its description.
 2. File and folder: a file called `SKILL.md`, in that exact case, in `.claude/skills/<name>/`.
 3. Description: the job and the requests it is for, in the words the user types.
 4. A neighbour skill whose description covers the same requests.
 5. `disable-model-invocation: true`, which keeps the description out of Claude's context.
 6. A skill listing over its budget, which drops descriptions when many skills are installed.
-7. A name clash: an enterprise skill wins over a personal one, which wins over a project one. Plugin skills carry their plugin's name in front and do not clash. A name Claude Code uses has the effects of step 2.
+7. A name clash: an enterprise skill wins over a personal one, which wins over a project one. Plugin skills carry their plugin's name in front and do not clash. A name Claude Code uses is checked as in step 2.
 
-Change as little as needed, and keep the owner's steps and content. When you move content to a reference file, add the line that says when to read it. When that content answers other requests, keep the description to the job, and say in the hand-over how the content is reached now, for example through one CLAUDE.md line that points to the file. Then verify and install as in steps 8 and 9. Read [references/troubleshooting.md](references/troubleshooting.md) when the cause is outside this list or the skill fails while it runs.
+Change as little as needed, and keep the owner's steps and content. When the skill holds a real key, token or password, name it by kind and place, put an environment variable in its place before any test round, and tell the user to rotate it. When you move content to a reference file, add the line that says when to read it. When that content answers other requests, keep the description to the job, and say in the hand-over how the content is reached now, for example through one CLAUDE.md line that points to the file. Then verify and install as in steps 8 and 9. Read [references/troubleshooting.md](references/troubleshooting.md) when the cause is outside this list or the skill fails while it runs.
 
 Read [references/sharing.md](references/sharing.md) when the skill must reach people beyond this project, and [references/sources.md](references/sources.md) only when asked where these rules came from.

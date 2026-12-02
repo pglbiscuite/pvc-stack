@@ -1,6 +1,6 @@
 # Where skills live and who gets them
 
-Facts from the Claude Code skills and plugins pages, as of 2026-11-25.
+Facts from the Claude Code skills and plugins pages, as of 2026-11-25, and from the commands page, as of 2026-12-02.
 
 | Place | Path | Who sees it |
 | - | - | - |
@@ -29,7 +29,7 @@ An enterprise skill wins over a personal one, which wins over a project one. Plu
 - A plugin packs skills, subagents, hooks and MCP servers into one unit. Its manifest is `.claude-plugin/plugin.json`, and its `skills/` folder sits at the plugin root, beside the `.claude-plugin/` folder.
 - To try a plugin during development, point `--plugin-dir` at its folder.
 - An installed plugin is enabled at user, project or local scope. Each skill Claude can invoke from an enabled plugin puts its name and description in context on every turn.
-- After a plugin changes, `/reload-plugins` loads the new state. `skillOverrides` does not reach plugin skills: manage them through `/plugin`.
+- After a plugin changes, `/reload-plugins` loads the new state. When the reload would change the loaded MCP tools, the command warns and skips: run `/reload-plugins --force` then. `skillOverrides` does not reach plugin skills: manage them through `/plugin`.
 - Give a personal or project skill folder its own `.claude-plugin/plugin.json` and it may load as the plugin `<name>@skills-dir`, with room for agents, hooks and MCP servers of its own. For a folder inside a project, the workspace trust dialog must be accepted first, and an administrator can block skills-directory plugins altogether.
 
 ## Uploads outside Claude Code

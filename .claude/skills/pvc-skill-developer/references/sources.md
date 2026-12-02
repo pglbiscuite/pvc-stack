@@ -4,8 +4,8 @@ pvc-skill-developer is an independent project. It is not made, endorsed or suppo
 
 ## Sources
 
-- **Claude Code docs**, https://code.claude.com/docs: the pages on skills, the features overview, subagents, plugins, the hooks guide and the hooks reference, read on 2026-11-25, and the pages on memory, subagents, the .claude directory, skills and settings, read on 2026-11-27 for the secrets rules, and the pages on skills, hooks, permissions, errors and memory, read on 2026-12-02 for the fixes of version 0.1.2. These pages carry no licence line; this skill restates facts from them in its own words.
-- **Claude platform docs on Agent Skills**, https://platform.claude.com/docs: the overview and the best practices pages, read on 2026-11-25. No licence line either; facts only, in this skill's own words.
+- **Claude Code docs**, https://code.claude.com/docs: the pages on skills, the features overview, subagents, plugins, the hooks guide and the hooks reference, read on 2026-11-25, and the pages on memory, subagents, the .claude directory, skills and settings, read on 2026-11-27 for the secrets rules, and the pages on skills, commands, hooks, permissions, errors, memory, the .claude directory, the plugins overview and the plugin manifest, read on 2026-12-02 for the fixes of versions 0.1.2 and 0.1.3. These pages carry no license line; this skill restates facts from them in its own words.
+- **Claude platform docs on Agent Skills**, https://platform.claude.com/docs: the overview and the best practices pages, read on 2026-11-25. No license line either; facts only, in this skill's own words.
 - **Agent Skills, the open standard**, https://agentskills.io and https://github.com/agentskills/agentskills. Copyright 2025 Anthropic, PBC. Its documentation is under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), which comes with its own disclaimer of warranties, and its code under the Apache License 2.0. This skill restates facts and ideas from it in its own words and carries none of its text.
 - **skill-creator**, Anthropic's skill for building and evaluating skills, https://github.com/anthropics/skills (folder skills/skill-creator). Copyright 2026 Anthropic, PBC, under the Apache License 2.0. No text or code of it is in this skill.
 - **Anthropic's course videos on skills**, on the Claude channel on YouTube:
@@ -16,7 +16,7 @@ pvc-skill-developer is an independent project. It is not made, endorsed or suppo
   - "Sharing skills", https://www.youtube.com/watch?v=OCBi3eScNLk
   - "Troubleshooting skills", https://www.youtube.com/watch?v=YBa1cwaG7is
 
-  They carry the standard YouTube terms and no open licence, so this skill takes ideas from them only. No quote, slide or on-screen example of them is in this skill.
+  They carry the standard YouTube terms and no open license, so this skill takes ideas from them only. No quote, slide or on-screen example of them is in this skill.
 
 ## Where the ideas came from
 
