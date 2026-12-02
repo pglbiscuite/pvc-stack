@@ -1,0 +1,30 @@
+# Sources and credits
+
+pvc-skill-developer is an independent project. It is not made, endorsed or supported by Anthropic. Anthropic, Claude and Claude Code are trademarks of Anthropic, PBC; they appear here only to say what the skill works with and where ideas came from.
+
+## Sources
+
+- **Claude Code docs**, https://code.claude.com/docs: the pages on skills, the features overview, subagents, plugins, the hooks guide and the hooks reference, read on 2026-11-25, and the pages on memory, subagents, the .claude directory, skills and settings, read on 2026-11-27 for the secrets rules, and the pages on skills, hooks, permissions, errors and memory, read on 2026-12-02 for the fixes of version 0.1.2. These pages carry no licence line; this skill restates facts from them in its own words.
+- **Claude platform docs on Agent Skills**, https://platform.claude.com/docs: the overview and the best practices pages, read on 2026-11-25. No licence line either; facts only, in this skill's own words.
+- **Agent Skills, the open standard**, https://agentskills.io and https://github.com/agentskills/agentskills. Copyright 2025 Anthropic, PBC. Its documentation is under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), which comes with its own disclaimer of warranties, and its code under the Apache License 2.0. This skill restates facts and ideas from it in its own words and carries none of its text.
+- **skill-creator**, Anthropic's skill for building and evaluating skills, https://github.com/anthropics/skills (folder skills/skill-creator). Copyright 2026 Anthropic, PBC, under the Apache License 2.0. No text or code of it is in this skill.
+- **Anthropic's course videos on skills**, on the Claude channel on YouTube:
+  - "What are skills?", https://www.youtube.com/watch?v=bjdBVZa66oU
+  - "Creating your first skill", https://www.youtube.com/watch?v=Wx6_vjFFyHM
+  - "Configuration and multi-file skills", https://www.youtube.com/watch?v=98KaK_rn5rQ
+  - "How skills compare to other Claude Code features", https://www.youtube.com/watch?v=IgNN4v0BJdU
+  - "Sharing skills", https://www.youtube.com/watch?v=OCBi3eScNLk
+  - "Troubleshooting skills", https://www.youtube.com/watch?v=YBa1cwaG7is
+
+  They carry the standard YouTube terms and no open licence, so this skill takes ideas from them only. No quote, slide or on-screen example of them is in this skill.
+
+## Where the ideas came from
+
+- From the Claude Code docs: every fact about the frontmatter fields, skill locations and their order, placeholders, injected commands, `allowed-tools`, live reloading, hooks and the troubleshooting checks. Also the advice to keep SKILL.md below 500 lines, to compare runs in a fresh session with and without the skill, to put a rule that may never be skipped into a hook, to word guidance for the whole task with the key rules first, and the choice between features and the ways they combine, from the features overview.
+- From the Claude Code docs read on 2026-11-27, the facts behind references/secrets.md: CLAUDE.md files load at the start of every session and CLAUDE.local.md loads with them, AGENTS.md loads when no CLAUDE.md is there, and rules load every session or with matching files (memory page); the first 200 lines or 25KB of MEMORY.md load at session start, and memory files stay when old transcripts are deleted (memory page); a subagent that is not a fork starts with the CLAUDE.md files, CLAUDE.local.md, the project rules and AGENTS.md (subagents page); transcripts are plain text that holds every tool call and its output, and a read .env file or a printed credential goes into them (.claude directory page); a SKILL.md stays in the conversation once it runs, and project skills are committed (skills page); `.claude/settings.json` is the shared project settings file in source control (settings page).
+- From the platform docs: the reserved words `anthropic` and `claude` and the ban on XML tags in names and descriptions.
+- From the open standard: the name and description limits, loading reference files only when a line says so, testing each line against what the agent needs, trigger tests that mix near misses with requests that state the need but not its name, building a skill from a real task's steps, corrections and formats, script design for agents (no prompts, clear errors, distinct exit codes, data on stdout and diagnostics on stderr), and the colon that breaks an unquoted YAML value.
+- From skill-creator: comparing runs with and without a skill, tuning a description with requests that should and should not load it, descriptions that name the situations a user may not name, and taking a skill from the current conversation. Some validator checks cover rules that its validator also checks; the code here is written new.
+- From the course videos: comparing skills with CLAUDE.md, hooks, subagents and MCP servers, and grouping failures into a skill that does not trigger, does not load, loses to another, or fails at run time, the grouping that references/troubleshooting.md follows.
+- From PVC's own work on 2026-11-25: an A/B test of version 1 against builds with no skill, a fact check of version 1 against the docs, a copy check of version 1 against these sources, and four reviews of the draft of version 2. They decided what version 2 keeps (listing the hard cases before writing, valid quoted descriptions), what it drops (authoring sections in a skill's body, broad tool grants, restart advice, house prefixes) and what it adds (install commands for two shells, launch lines for every system, the validator). Every example in this skill is new.
+- From PVC's own work on 2026-11-27: a read of 46 PVC skills for one question, whether a secret or a private value can end up where it should not. More than half of the findings that held were of one kind: the skill saves or sends content, and no line keeps secrets out. That decided the secrets rule of version 0.1.1 and the validator's secrets warning, whose wording patterns were tried on copies of 24 skills from before their fix and on all 43 PVC skills as they stand now.
