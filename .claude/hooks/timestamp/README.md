@@ -1,8 +1,8 @@
 # timestamp
 
-A Claude Code hook that puts the date, the weekday and the time in front of every prompt. Claude then knows what day it is, and how much time passed between two messages.
+A Claude Code hook that gives Claude the date, the weekday and the time as context with every prompt. Claude then knows what day it is, and how much time passed between two messages.
 
-**Version:** 0.2.1
+**Version:** 0.2.2
 
 What Claude gets with each prompt:
 
@@ -12,7 +12,7 @@ What Claude gets with each prompt:
 
 ## Why
 
-A session is told the date at its start and again when the date changes. It is not told the weekday or the time of day, so in a long session Claude cannot tell how much time passed. This hook gives it the real time with each message, for about 15 tokens per prompt.
+With this hook Claude gets the date, the weekday and the time of day with each prompt. In a long session it can then tell how much time passed between two messages. The cost is one short line of context per prompt.
 
 ## In This Repo
 
@@ -26,13 +26,15 @@ Do this when you take only this hook, or when your project has a `.claude` folde
 - `.claude/settings.json` in a project: for everyone who works in the repo
 - `settings.json` in your user `.claude` folder: for every project on the PC
 
+If you make `.claude/settings.local.json` as a new file in a git repository, add the line `.claude/settings.local.json` to the `.gitignore` of the project. Claude Code keeps the file out of git only from the first time it writes the file itself.
+
 Add one of the three blocks. In a new file, paste the whole block. In a file with content, merge it inside the outer braces, never below them. With no `hooks` key, add the `"hooks"` key and its value. With a `hooks` key but no `UserPromptSubmit` list, add the `"UserPromptSubmit"` key and its list inside `hooks`. With a `UserPromptSubmit` list, add the entry to that list. Put a comma between two keys, and between two entries of a list. The change applies to a running session too.
 
 You can also ask Claude to do it: "add the timestamp hook from this README to my local settings file".
 
 ### One Line for Every Shell
 
-This is the block of this repo. The one command runs in bash (macOS, Linux, Windows with Git Bash) and in PowerShell (Windows with no Git Bash).
+This is the block of this repo. The one command runs in `sh` (macOS, Linux), in Git Bash (Windows) and in PowerShell (Windows with no Git Bash).
 
 ```json
 {
@@ -51,7 +53,7 @@ This is the block of this repo. The one command runs in bash (macOS, Linux, Wind
 }
 ```
 
-How the line works: bash runs the `date` part and stops at `exit`, and the rest of the line is a comment for it. PowerShell reads the first part as a comment and runs the `Get-Date` part.
+How the line works: `sh` and bash run the `date` part and stop at `exit`, and the rest of the line is a comment for them. PowerShell reads the first part as a comment and runs the `Get-Date` part.
 
 ### Bash Only
 
