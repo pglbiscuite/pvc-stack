@@ -2,7 +2,7 @@
 
 <p align="center"><img src="assets/pvc-roadmap-writer-banner.jpg" alt="pvc-roadmap-writer"></p>
 
-![version](https://img.shields.io/badge/version-v0.2.3-blue) ![type](https://img.shields.io/badge/Claude%20Code-skill-7C5CFF) ![license](https://img.shields.io/badge/license-MIT-green)
+![version](https://img.shields.io/badge/version-v0.2.4-blue) ![type](https://img.shields.io/badge/Claude%20Code-skill-7C5CFF) ![license](https://img.shields.io/badge/license-MIT-green)
 
 > Writes and updates linear roadmap files: tick-box steps, one bold TLDR line per step, one testable finish line.
 
@@ -186,6 +186,7 @@ Before the skill saves a roadmap, Claude checks the draft against the skill's fo
 
 ## Changelog
 
+- **v0.2.4 (2026-12-03).** A roadmap file takes no secret or private value now: no key, token, password, connection string or full home path. The skill names where the value lives instead and writes paths from the project folder, since a roadmap is a project file that gets committed.
 - **v0.2.3 (2026-11-25).** The description leads with what the skill makes and names what it is not for: daily todo lists, implementation plans with file-level steps, the plan that plan mode proposes, writing specs, or ROADMAP.md phase lists. The skill still applies when you ask to turn a finished spec into a roadmap, or ask for a roadmap while plan mode is on. Trigger lists, the rubric and the install notes left SKILL.md, so each use loads fewer lines. Sub-work found mid-build goes in as a sub-step under its parent, a rule the rubric held and the hard rules hold now. The out-of-scope list no longer points to a plugin that pvc-stack does not include. It names plan mode or a planning skill you have. The install check runs in the session you have open, and the README gives the right reasons for the folder name and for monorepo loading.
 - **v0.2.2 (2026-11-24).** The worked examples put one idea on each detail line now, as the skill's own rules ask. The tree under Install lists the `assets/` folder.
 - **v0.2.1 (2026-11-23).** Moved into the pvc-stack repo under MIT. One `LICENSE` file at the root of the repo covers every skill, so the skill folder carries no license files of its own. The worked example is a photo backup script now, and this README is new.

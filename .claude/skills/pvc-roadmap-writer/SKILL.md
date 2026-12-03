@@ -3,7 +3,7 @@ name: pvc-roadmap-writer
 description: "Writes and updates linear roadmap files: ordered tick-box steps toward one testable finish line. Use when the user says 'make a roadmap', 'roadmap this', 'plan this out in steps', 'turn this idea into a step-by-step plan' or 'what is the path to getting this live? Write it down', when an idea note or voice transcript needs a linear execution file, or when a step in an existing roadmap gets done or decided and the file needs ticking ('tick step 3, we picked the drive today'). Not for daily todo lists, implementation plans with file-level steps, the plan that plan mode proposes, writing specs, or ROADMAP.md phase lists."
 metadata:
   author: pvc
-  version: "0.2.3"
+  version: "0.2.4"
 license: MIT
 ---
 
@@ -42,6 +42,7 @@ Hard rules:
 - Sub-steps exist only for independently tickable work. A step whose content is one plain detail line stays exactly that; never convert description lines into numbered or checkboxed sub-items
 - Sub-work found mid-build goes in as a checkbox sub-step under its parent step. Never renumber the roadmap for it
 - No em dashes, none of the words that the project's CLAUDE.md bans, hyphen bullets only inside details
+- No secret or private value on any line: no key, token, password, connection string or full home path. Name where the value lives instead (the .env variable, the vault entry), and write paths from the project folder, since the roadmap is a project file that gets committed
 - Work already done before the roadmap exists gets pre-ticked with its real date. Never present finished work as pending
 
 ## Workflow
