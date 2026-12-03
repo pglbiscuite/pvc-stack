@@ -10,11 +10,11 @@ Read this only when a CLAUDE.md holds a `STRUCTURE:BEGIN` marker. Some projects 
 <!-- STRUCTURE:END -->
 ```
 
-When the markers exist, every run of this skill refreshes the block.
+When the markers exist, every audit refreshes the block.
 
 ## How to sync
 
-1. Find where the mapped folders live before listing anything. Read the block: if it names a home folder for the steps (for example `.pipeline/`), list inside that folder (`ls -ap`: folders end in `/`, files do not). Otherwise list the project root (`ls -d */ 2>/dev/null`; no output means no folders). Skip infrastructure dotfolders like `.claude` and `.git`, but never skip a dotfolder the block itself names as the home. These listings are Bash commands; in a session without Bash, get the same listing with the PowerShell tool
+1. Find where the mapped folders live before listing anything. Read the block: if it names a home folder for the steps (for example `.pipeline/`), list inside that folder (`ls -ap`: folders end in `/`, files do not). Otherwise list the project root (`ls -d */ 2>/dev/null`; no output means no folders). Skip infrastructure dotfolders like `.claude` and `.git`, but never skip a dotfolder the block itself names as the home. These listings are Bash commands; in a session without Bash, get the same listing with the PowerShell tool: `Get-ChildItem -Force -Directory -Name` lists the folders of the current folder, and the folders of the block's home folder when its path is added
 2. Compare that listing against the folder names inside the block (mermaid node labels and any folder lists must match the real folder names exactly)
 3. In sync: leave the block untouched, report `Structure: in sync` in the audit
 4. Drifted (folder added, renamed, or removed): regenerate the mermaid and folder notes inside the markers from the real listing, report `Structure: drifted (N changes)` with a diff. Node labels stay identical to the exact folder names
@@ -26,4 +26,4 @@ Structure sync edits follow the same approval rule as everything else in this sk
 
 The block feeds Pillar 1 (Knowledge Compression) in one direction only. A structure block is a folder listing, so an in-sync block does not raise the score. A drifted block misleads Claude, so it caps the pillar at weak until regenerated.
 
-The block is the one exception to the removal-candidate rule of Pillar 1: keep it, never list it as a removal candidate, and never let it raise the score.
+The block is the one exception to the removal-candidate rule of Pillar 1: keep it, never list it as a removal candidate, and never let it raise the score. `/doctor` trims directory layouts that Claude can derive from the codebase, so it may propose to cut the block. When that comes up, say that the user set the markers on purpose and leave the choice to the user.

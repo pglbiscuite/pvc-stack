@@ -2,7 +2,7 @@
 
 <p align="center"><img src="assets/pvc-claude-md-banner.jpg" alt="pvc-claude-md"></p>
 
-![version](https://img.shields.io/badge/version-v0.0.20-blue) ![type](https://img.shields.io/badge/Claude%20Code-skill-7C5CFF) ![license](https://img.shields.io/badge/license-MIT-green)
+![version](https://img.shields.io/badge/version-v0.0.22-blue) ![type](https://img.shields.io/badge/Claude%20Code-skill-7C5CFF) ![license](https://img.shields.io/badge/license-MIT-green)
 
 > Audit, optimize, update, and rotate CLAUDE.md files. Pro Vibe Coding's all-in-one CLAUDE.md tool.
 
@@ -26,15 +26,19 @@
 
 Most CLAUDE.md files drift. Three problems compound over a project's life:
 
-1. **Stale context.** Claude follows guidance that no longer matches the code.
+1. **Lines Claude does not need.** Folder listings and other facts that Claude can find by reading the repo fill the file, and every session pays for them.
 2. **Missing capability notes.** Claude sees which skills and MCP tools you have, but not which one to prefer for a job or how your project's scripts run, so it reinvents work you already automated.
 3. **No memory of past failures.** The same dead ends get hit again because nothing recorded them.
 
-This skill addresses all three in one pass instead of three separate habits you have to remember.
+This skill works on all three. An audit scores four pillars and lists the lines Claude can find by itself, a capture writes down what a session learned as dated lab notes, and a rotation moves old lab notes to `LABS.md`.
+
+It does not look for lines that name a missing file or command, or for instruction files that contradict each other. `/doctor prompt-audit` does that: the Claude Code docs (the page on CLAUDE.md and memory, under Audit your instruction files) say that it looks for "references to files or commands that don't exist, and files that contradict each other".
 
 ## What it does
 
 - **Audits** an existing `CLAUDE.md` against 4 pillars and returns a scored report (0 to 12).
+- **Sees the whole project.** Inside a git repository the search starts at the repository root, so a session started in a subfolder still audits the root file (v0.0.22+).
+- **Flags secrets and moves.** The report names the file and line of a value that looks like a secret and never quotes it. It also lists the lines that fit better in a skill, a rule file or `CLAUDE.local.md` (v0.0.22+).
 - **Suggests targeted diffs** for whatever pillar is missing or weak, kept minimal.
 - **Captures session learnings** as dated lab notes so the next session inherits them.
 - **Rotates lab notes** so `CLAUDE.md` holds the latest 10 while older history archives to `LABS.md` (v0.0.2+).
@@ -47,11 +51,11 @@ Each pillar scores 0 to 3: 0 = missing, 1 = weak, 2 = adequate, 3 = strong.
 | Pillar | Covers |
 |---|---|
 | Knowledge Compression | What Claude cannot work out from the repo: the exact test, typecheck and lint commands, gotchas and misleading code, decisions that are not in the repo. Folder listings and other facts Claude finds by exploring count against it |
-| User Preferences | Style rules, conventions, voice, banned vocabulary |
-| Capability Declarations | Which skill, MCP server or script to prefer for a job and when, how to run your scripts, the outside services the work depends on. A plain list of skills or MCP servers counts against it, since Claude already sees them |
+| User Preferences | The project's own style rules, conventions, voice and banned vocabulary, in the shared file. One person's taste is a move candidate for `CLAUDE.local.md` |
+| Capability Declarations | Which skill, MCP server or script to prefer for a job and when, how to run your scripts, the outside services the work depends on. A bare list of skill or MCP server names counts against it, since Claude already sees the names. A line that says when to use which one is kept |
 | Lab Notes | Running log of what worked, what did not, gotchas |
 
-The scoring follows the Claude Code docs. Best practices (Tell Claude what it can't see, and Keep CLAUDE.md short) says to write down only what Claude cannot find by reading the repo, or would otherwise spend time finding again every session. The docs page on CLAUDE.md and memory says `/doctor` cuts content Claude can derive from the codebase and keeps pitfalls, rationale and conventions.
+The scoring follows the Claude Code docs. Best practices (Tell Claude what it can't see, and Keep CLAUDE.md short) says to write down only what Claude cannot find by reading the repo, or would otherwise spend time finding again every session. The docs page on CLAUDE.md and memory says `/doctor` cuts content Claude can derive from the codebase and keeps pitfalls, rationale and conventions. The same page says to move a multi-step procedure to a skill and an entry that only matters for one part of the codebase to a path-scoped rule, and to keep personal preferences out of the shared file. The audit lists such lines as move candidates.
 
 ## Install
 
@@ -72,7 +76,7 @@ your-project/
         └── pvc-claude-md/
             ├── SKILL.md
             ├── README.md
-            ├── references/      (structure sync steps)
+            ├── references/      (AGENTS.md, discovery, lab notes setup, report shapes, structure sync)
             ├── assets/          (README artwork)
             └── REQUIREMENTS.md
 ```
@@ -97,8 +101,8 @@ Claude Code picks up a project or personal skill folder in the running session. 
 
 Trigger it with plain language. Any of these work:
 
-- "audit my CLAUDE.md"
-- "review my CLAUDE.md" or "check my CLAUDE.md"
+- "audit my CLAUDE.md" or "audit my AGENTS.md"
+- "review my CLAUDE.md" or "check my CLAUDE.md for problems"
 - "improve my CLAUDE.md"
 - "update CLAUDE.md with what we learned"
 - "is my CLAUDE.md good?"
@@ -117,7 +121,11 @@ Agent response:
 
 ```markdown
 ## CLAUDE.md Audit Report
+**Secrets:** none seen
 **File:** ./CLAUDE.md
+**Above the working folder:** none
+**Worktrees skipped:** none
+**Left out:** none; settings read: only ./.claude/settings.json and settings.local.json; user and managed settings not read
 **Token estimate:** ~380 tokens, imports included; 36 lines (target under 200)
 **Lab notes:** 0 in CLAUDE.md, no LABS.md exists
 **Structure:** no STRUCTURE markers
@@ -153,7 +161,9 @@ It then shows the proposed diffs and asks before writing. It only edits files yo
 - Adding the 11th entry moves the oldest to the bottom of `LABS.md`.
 - The section header tracks the count: ``**N older entries archived in [`LABS.md`](LABS.md).**``
 - When the 11th entry triggers a move, the skill reports it: `### Rotation: oldest entry moves to LABS.md`.
-- `LABS.md` is append-only and frozen. The skill does not rewrite entries already there.
+- `LABS.md` is append-only and frozen. The skill does not rewrite entries already there. The one edit it allows is the removal of a secret.
+- A rotation stops before an entry that holds a value that looks like a secret, until you decide what happens to it.
+- Lab notes in a `CLAUDE.local.md` archive to `LABS.local.md` in the same folder, never to the shared `LABS.md`, and before each write to it the skill checks, on the path of that file, that git ignores it, adding a .gitignore line in the same diff when git does not.
 - Searching history? Grep both files: `grep -n "pattern" CLAUDE.md LABS.md`
 
 ## How it compares
@@ -164,12 +174,14 @@ Claude Code comes with tools of its own for project instructions and memory. Her
 |---|---|---|---|
 | pvc-claude-md | Audits an existing file, proposes small diffs, writes only what you approve, captures session learnings | Yes, 4 pillars, 0 to 12 | Dated entries, latest 10 in CLAUDE.md, older ones in LABS.md |
 | `/init` | Writes a first CLAUDE.md, or suggests improvements to the one you have | No | No |
-| `/doctor` | Proposes trims: cuts content Claude can derive from the code, keeps pitfalls, rationale and conventions | No | No |
+| `/doctor` | Proposes trims: cuts content Claude can derive from the code, keeps pitfalls, rationale and conventions. Also checks for local `CLAUDE.md` files that duplicate checked-in ones, and offers to migrate the always-loaded guidance that remains into skills and nested `CLAUDE.md` files | No | No |
 | `/doctor prompt-audit` | Reports outdated or conflicting instructions with proposed edits, and changes nothing until you ask (Claude Code v2.1.283 or later) | No | No |
 | Auto memory | Leaves it alone: Claude saves its own notes from your corrections in a separate memory folder | No | No |
 | Editing by hand | Whatever you write | No | If you remember |
 
 The 4-pillar score and the lab-notes rotation are what this skill adds. Those tools work beside it: `/doctor` and `/doctor prompt-audit` for trims and conflicting rules, auto memory for notes Claude keeps for itself.
+
+The move candidates of an audit cover part of the same ground as `/doctor`. The Claude Code docs (Skills, under Check your setup with `/doctor`) say that the checkup covers "the always-loaded guidance that remains, which Claude offers to migrate into skills and nested `CLAUDE.md` files that load on demand".
 
 ## Output rubric
 
@@ -178,16 +190,25 @@ Every audit report the skill produces aims to pass on:
 - **Accurate scoring.** Each pillar judged against what the file contains.
 - **Minimal diffs.** Additions are brief, no padding, nothing already obvious from the code.
 - **Voice match.** Follows the target project's own style rules. A file with none gets plain, concrete instructions a reader can check, simple words, short sentences, and no em dashes in new content.
-- **Rotation integrity.** `CLAUDE.md` never exceeds 10 lab notes, and the archive count stays accurate.
+- **Rotation integrity.** `CLAUDE.md` keeps at most 10 lab notes, except while an entry that holds a secret waits for your decision, and the archive count stays accurate.
 
 ## Known limitations
 
 - Token estimates are approximate, not a tokenizer count.
 - Rotation assumes the `### YYYY-MM-DD: title` lab-note format. Free-form notes may not rotate cleanly.
 - It edits only files you approve, so a fully unattended run still pauses for confirmation.
+- Discovery starts at the repository root that git names, or at the working folder outside a git repository or when git names your home folder, a folder above it, a drive root (such as `C:\`, `/c` in Git Bash or `/mnt/c` in WSL) or the root of the file system. None of those is a project to this skill: started in one of them, it stops before any search and asks which project folder to audit. It never searches the folders above that start, and a capture or a rotation never changes a file there, though Claude Code may load instruction files from there.
+- It never audits your own `~/.claude/CLAUDE.md` or a managed `CLAUDE.md` as a project file, though Claude Code may load them. Run `/context all` to see which memory files loaded.
+- It scores `AGENTS.md` on the four pillars only when it finds no `CLAUDE.md`, `.claude/CLAUDE.md` or `CLAUDE.local.md` in the folder of `AGENTS.md` or above it. When it finds one, a request to audit `AGENTS.md` gets the audit of the `CLAUDE.md` files. When the `CLAUDE.md` does not import `AGENTS.md` and is not a link to it, the skill also says that `AGENTS.md` does not load by default and offers the `@AGENTS.md` import line.
+- It never follows a link out of the project: a linked file or rules folder with a target outside the start folder is named in the report as not read. Inside a git repository it leaves out instruction files that git ignores in a subfolder, such as a virtual environment or a vendor folder. It keeps the files of the working folder, of the folders above it up to the start folder and of their `.claude` folders, and every `CLAUDE.local.md` and `LABS.local.md`, also when git ignores them. Outside a git repository, or when the repository root is your home folder or another folder that is no project, it cannot tell ignored files apart. It reads `claudeMdExcludes` only from the `.claude/settings.json` and `.claude/settings.local.json` of the start folder, never from your user settings or managed settings, and the report names the settings files it read.
+- In a session started in a subfolder, Claude Code can ask for permission before it reads files above the working folder.
+- The secrets check reads for values that look like a key, a token, a password or a connection string. It is no secret scanner: a report with no flag does not prove that a file is clean.
+- Made for Claude Code. A claude.ai upload and the Skills API do not accept the name, since it holds the reserved word `claude`.
 
 ## Changelog
 
+- **v0.0.22 (2026-12-03).** Fixed what a check against the Claude Code docs of that day found. Inside a git repository the audit searches from the repository root, so a session started in a subfolder also audits the root file. No route, a capture and a rotation included, takes a file above the start of that search, the user file `~/.claude/CLAUDE.md` or a managed file for a project file. Started in your home folder, a folder above it, a drive root or the root of the file system, the audit stops before any search and asks which project folder to audit. A session that runs inside a worktree under `.claude/worktrees/` audits that worktree, and only the worktrees below it are skipped. The report names a value that looks like a secret by file and line without quoting it, and it lists move candidates: a procedure for a skill, a rule for one part of the code for a rule file with `paths`, one person's preference for `CLAUDE.local.md`. A bare list of skill or MCP server names still counts against Capability Declarations, and a line that says when to use which one is kept, since the skill listing can drop descriptions. On `AGENTS.md`, the skill says what Claude Code reads by default and asks you to confirm it with `/memory`. The git checks before a write to `CLAUDE.local.md` or `LABS.local.md` run on the path of that file, so a session started in a subfolder checks the right file. Lab notes in a `CLAUDE.local.md` archive to `LABS.local.md`, and the text on `AGENTS.md` and on the lab notes setup moved to reference files. The shapes of the audit report, the update and the rotation note moved to `references/report-shapes.md`. The search command of Step 1, what its lines print and its Glob and Grep form moved to the new `references/discovery.md`, and the Glob and Grep form is now used only in a session with no Bash. The search finds a `CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md` or rule file that is a link, reads the rule files of a linked rules folder when its target lies inside the project, and names a link that leads out of the project as not read. The audit leaves out and names in its report an instruction file that git ignores in a subfolder, such as one in a virtual environment, and a file that the project's `claudeMdExcludes` setting leaves out. The files of the working folder, of the folders above it and of their `.claude` folders stay in when git ignores them, and so does every `CLAUDE.local.md` and `LABS.local.md`. The report names the settings files that were read. This README no longer says that the skill fixes stale context: it names `/doctor prompt-audit` as the tool for lines that name missing files or commands and for instruction files that contradict each other.
+- **v0.0.21 (2026-12-03).** A closing note in the old repository says that later versions are released in this repo. No change to the skill.
 - **v0.0.20 (2026-11-27).** The same skill text as v0.0.18. Version 0.0.19 added a look at the folders above the working folder, and a last check showed that it could take the user file `~/.claude/CLAUDE.md` for a project file. Those changes were taken back before the public release.
 - **v0.0.18 (2026-11-27).** Fixed what a second check against the Claude Code docs found. A secret such as an API key, a token, a password or a connection string never goes into any instruction file, `CLAUDE.local.md` included: the skill names the environment variable or the secret store instead. Only machine paths and client names may move to `CLAUDE.local.md`. The audit report has a list of removal candidates, and Step 4 shows a removal as a minus line. Discovery also reads the rule files under `.claude/rules/`, so a rule kept there counts for its pillar and gets no duplicate in CLAUDE.md. A checkout under `.claude/worktrees/` is skipped and named in the report.
 - **v0.0.17 (2026-11-27).** The workflow now picks one of three routes from the request. An audit request runs all five steps. A request to capture what a session learned goes to the capture steps, with no scores and no audit report. A request to rotate lab notes runs only the rotation, shows the move as a diff first and writes after approval. Before this version, a capture or a rotation request got a full audit first.
