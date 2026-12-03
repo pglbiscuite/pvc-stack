@@ -2,20 +2,21 @@
 
 A status line for Claude Code in one row: the model, the effort level, the context window, your usage limits and the ultracode switch.
 
-**Version:** 0.4.0
+**Version:** 0.4.1
 
 ```
 Opus 5.5 · high | context █████░░░ 63% | 5h ████░░░░ 45% | week ███████░ 91% | 2h 58m | 5d 14h | ON
 ```
 
-In the terminal the empty part of a bar is a dark slot. This page draws it as `░`.
+In the terminal the empty part of a bar is a dark slot. This page draws it as `░`. The script draws the slot in the black of the terminal's palette, so the bars are made for a dark theme.
 
 ## What It Shows
 
 | Part | Meaning |
 |---|---|
 | `Opus 5.5` | The model of the session |
-| `high` | The effort level, in a color for each level: `low` green, `medium` yellow, `high` orange, `xhigh` red. The word `max` gets three colors |
+| `high` | The effort level, in a color for each level: `low` green, `medium` yellow, `high` orange, `xhigh` red. The word `max` gets three colors. A model with no effort levels gets no such part |
+| `fast` | Not in the sample row. The word shows in yellow, after the model and the effort level, while fast mode is on |
 | `context` | How full the context window is |
 | `5h` | The 5-hour usage limit. It shows when your plan has such a limit |
 | `week` | The 7-day usage limit |
@@ -29,7 +30,7 @@ A bar turns yellow from 60 percent and red from 85 percent.
 
 The colors follow the palette of your terminal. Orange and purple are the two exceptions, and the row uses a fixed color of the 256-color table for each: the basic palette has no orange, and its magenta is too close to the pink of `ON`.
 
-Claude Code sends the limits for a subscription login only. With an API key the row shows the model and the context window.
+Claude Code sends the 5-hour and the 7-day limit to Pro, Max and Ultra subscribers of claude.ai. With an API key it sends no limits, and the row has no limit parts. Behind a Claude apps gateway with spend limits it sends a spend limit, and the row does not show that one.
 
 In a narrow terminal the bars get shorter, then they go away, then the times go away, then the ultracode part goes away. The fit counts one column for each character, so a model name with wide characters can make the row wider than the terminal.
 
@@ -45,7 +46,12 @@ Claude Code does not tell a status line if ultracode is on. So the script reads 
 
 With `true` the row shows `ON`. With `false` it shows `OFF`. When no file has the key, the row leaves the part out.
 
-One limit: the part shows the setting, and no change made inside a session. After `/effort ultracode` or `/effort ultracode off` the row still shows what the files say.
+The part shows what these three files say, and the row cannot know more. These cases hold on Claude Code 2.1.284 or later:
+
+- The script takes the two project files from the folder where Claude Code was started. After `/cd` Claude Code reads the project files of the new folder. On macOS and Linux, a session started in a subfolder of a git repository reads the local file at the root of the repository. The script follows neither.
+- The script does not read managed settings or a value of the `--settings` option. Both rank higher than the three files.
+- The script does not see a change that holds for one session: `claude --effort ultracode` at the start, or `/effort ultracode` and `/effort ultracode off` inside the session.
+- With the key at `true`, a session starts with ultracode on only when dynamic workflows are enabled for you and your model supports the `xhigh` effort level. The row shows `ON` either way.
 
 ## What You Need
 
@@ -58,7 +64,7 @@ On macOS and Linux the script runs only with PowerShell 7 (`pwsh`).
 ## Install
 
 1. Copy the folder `simple-row` to a place that stays. A good place is `.claude/statusline/simple-row/` in your user folder.
-2. Add this block to a Claude Code settings file: `settings.json` in your user `.claude` folder, or `.claude/settings.local.json` in one project. Put in the full path of the script, with forward slashes.
+2. Add this block to a Claude Code settings file: `settings.json` in your user `.claude` folder, or `.claude/settings.local.json` in one project. Put in the full path of the script, with forward slashes. If you make `.claude/settings.local.json` as a new file in a git repository, add the line `.claude/settings.local.json` to the `.gitignore` of the project.
 
 ```json
 {
@@ -70,9 +76,9 @@ On macOS and Linux the script runs only with PowerShell 7 (`pwsh`).
 }
 ```
 
-If the settings file is there already, keep what it holds. Paste only the `"statusLine": { ... }` part inside its outer braces, with a comma after the entry before it. A second pair of outer braces breaks the file, and Claude Code then skips all of it.
+If the settings file is there already, keep what it holds. Paste only the `"statusLine": { ... }` part inside its outer braces, with a comma after the entry before it. A second pair of outer braces breaks the file. At the start of the next interactive session Claude Code shows a Settings Error, and nothing in the file applies until you fix it.
 
-3. Start a new session. The row shows at once. The context bar and the limits fill in after the first reply.
+3. Save the settings file. Claude Code loads its settings again and runs the script as soon as you save, so a running session needs no restart. The context bar and the limits fill in after the first reply.
 
 The command works when Claude Code runs it through Git Bash and when it runs it through PowerShell. With PowerShell 7, write `pwsh` in place of `powershell`.
 
@@ -94,10 +100,12 @@ With PowerShell 7, write `pwsh` in place of `powershell`. It prints six sample r
 - The command needs the flag `-ExecutionPolicy Bypass`, as in the block of this page. Without it, Windows at its default script policy runs no script file.
 - A company PC can set the script policy by Group Policy. Then the flag does not help, and the row stays empty.
 - The path in the settings block needs forward slashes.
+- The setting `disableAllHooks` at `true`, the managed setting `allowManagedHooksOnly` and a start with `--safe-mode` each turn off a status line that comes from your own settings files.
+- For more detail, start Claude Code with `claude --debug`. The log then holds what the command wrote to stderr, and its exit code for the first run of a session.
 
 ## How It Works
 
-Claude Code sends the session as JSON to the script on each update. The script reads the model name, the effort level, `context_window.used_percentage` and `rate_limits`, and prints one line. `refreshInterval` draws the row again each minute, so the time left keeps moving while a session sits idle.
+Claude Code sends the session as JSON to the script on each update. The script reads the model name, the effort level, `fast_mode`, `context_window.used_percentage` and `rate_limits`, and prints one line. `refreshInterval` draws the row again each minute, so the time left keeps moving while a session sits idle.
 
 The script never fails a session. On any error it still prints a short row and ends with exit code 0.
 
