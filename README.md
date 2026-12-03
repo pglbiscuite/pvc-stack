@@ -15,7 +15,7 @@ Made by Alexandru Bogdan. This is the setup I use with Claude Code every day, cl
 | [pvc-cache-bump](.claude/skills/pvc-cache-bump/) | 1.1.0 | Stamp one fresh ?v= token on the local CSS, JS and icon references of a static site, and check that none was missed. |
 | [pvc-claude-md](.claude/skills/pvc-claude-md/) | 0.0.20 | Audit, improve and update a CLAUDE.md file, and rotate old lab notes. |
 | [pvc-end-set](.claude/skills/pvc-end-set/) | 0.1.6 | Close a work set in one go: lab notes, memory notes, a local commit and the /compact line. |
-| [pvc-git-commit-message-local](.claude/skills/pvc-git-commit-message-local/) | 0.6.0 | Write a commit message in the PVC format and commit locally, with no push. |
+| [pvc-git-commit-message-local](.claude/skills/pvc-git-commit-message-local/) | 0.6.0 | Write a commit message in the PVC format (a version headline, one bullet per change) and commit locally, with no push. |
 | [pvc-roadmap-writer](.claude/skills/pvc-roadmap-writer/) | 0.2.4 | Write and update linear roadmap files with tick-box steps and one finish line. |
 | [pvc-skill-developer](.claude/skills/pvc-skill-developer/) | 0.1.3 | Build and repair Claude Code skills that load at the right moments and work on the first run. |
 
